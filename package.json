@@ -1,0 +1,10 @@
+{
+  "name": "little-birb",
+  "version": "0.1.0",
+  "description": "A Notion Worker that writes to Notion signed as Littlebird. Story 1: the heartbeat log.",
+  "type": "module",
+  "scripts": {
+    "test": "node test/heartbeat.test.mjs"
+  },
+  "license": "MIT"
+}
