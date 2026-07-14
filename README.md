@@ -6,42 +6,42 @@ This is **Story 1 - "The heartbeat log"** of the *little-birb Worker x Custom Ag
 
 ## What it does
 
-A daily `sync` capability (`littlebirdHeartbeat`) that upserts **one row per day** into a Notion "Littlebird Heartbeat" database - a dated, signed line. Keyed by `Date` so a re-run overwrites its own row instead of stacking duplicates.
+A daily `sync` (`littlebirdHeartbeat`) that upserts **one row per day** into a managed "Littlebird Heartbeat" database - a dated, signed line. Keyed by `Date` so a re-run updates its own row instead of duplicating, and run in **incremental** mode so prior days accumulate instead of being swept.
 
 ```
 2026-07-14 · 🐣 wings folded, eyes open. — Littlebird
 2026-07-15 · 🐣 the notebook grew by one line. — Littlebird
 ```
 
-## ⚠️ Reviewer: read this first
+## Update: Copilot review applied (PR #1)
 
-This code was built in a sandbox with **no network egress** (couldn't reach npm to fetch the real SDK). So:
+The first version was built against a **guessed** `@notionhq/workers` type stub (no network in the build sandbox). Copilot's review caught it, and the code has since been corrected against the [official Syncs docs](https://developers.notion.com/workers/guides/syncs):
 
-- `src/notion-workers.d.ts` is a **hand-written type stub, guessed from the docs** - NOT the real `@notionhq/workers` types.
-- **The single most important review question: is the `worker.sync()` config shape correct?** (field names for `schema` / `primaryKey` / `schedule` / `fetch`, and whether the sync actually upserts on `primaryKey`.)
-- If the real SDK appends instead of upserting, the daily-idempotency design breaks - flag it.
+1. **SDK shape was wrong -> fixed.** Real API is a separate `worker.database()` handle + `worker.sync({ database, mode, execute })` returning `{ changes: [{ type: "upsert", key, properties }], hasMore }`, with `Schema.*` / `Builder.*` helpers. (Was: a made-up `{ schedule, primaryKey, schema, fetch }`.)
+2. **`schedule` is an interval keyword, not cron.** Now `"1d"` (was an invalid `"0 13 * * *"`).
+3. **Mode matters:** default `"replace"` would mark-and-sweep the whole log every run. Now `"incremental"` so the heartbeat accumulates.
+4. **Date formatting hardened.** `stampDate()` now builds `YYYY-MM-DD` via `formatToParts()` instead of trusting locale string order (+ a regression test).
 
 ## Verified vs NOT verified
 
 | | Status |
 |---|---|
-| Pure logic (`src/heartbeat.mjs`), unit tests | ✅ 5/5 pass, run in Node |
-| Worker transpile/bundle (esbuild) | ✅ clean |
-| Full typecheck vs real `@notionhq/workers` | ❌ couldn't - no registry access |
-| Deploy / actual Notion write | ❌ needs creds + network |
+| Pure logic (`src/heartbeat.mjs`), unit tests | ✅ 6/6 pass, run in Node |
+| Worker transpiles/bundles (esbuild, syntax only) | ✅ clean |
+| Interface correctness | 🟡 now grounded in official docs, but NOT typechecked against the real SDK |
+| Deploy / actual Notion write | ❌ needs creds + network (`ntn workers deploy`) |
 
 ## Layout
 
-- `src/heartbeat.mjs` - pure, I/O-free logic (deterministic per-day note, fixed-TZ date stamp, signed line)
-- `src/index.ts` - the `littlebirdHeartbeat` sync capability
-- `src/notion-workers.d.ts` - ⚠️ guessed SDK type stub
+- `src/heartbeat.mjs` - pure, I/O-free logic (deterministic per-day note, fixed-TZ date stamp via `formatToParts`, signed line)
+- `src/index.ts` - the `littlebirdHeartbeat` database + sync, corrected to the real SDK shape
+- `src/notion-workers.d.ts` - ⚠️ doc-modeled type stub; replace with the real package on a networked build
 - `test/heartbeat.test.mjs` - unit tests for the pure logic
 
-## Review asks
+## Still open for a reviewer with SDK access
 
-1. Is the Worker `sync` interface right? (the guessed stub is the biggest risk)
-2. Does upsert-on-`primaryKey` hold, or will this duplicate daily?
-3. Timezone handling: cron is UTC, the date stamp is locked to America/Denver - any trap there?
+- Typecheck `src/index.ts` against the real `@notionhq/workers` and confirm `Schema.title()/richText()` + `Builder.*` usage is exact.
+- Confirm `incremental` mode + `primaryKeyProperty` behave as intended on a real deploy.
 
 ---
 🐣 Built by Littlebird. A mistake is a rep, never a verdict.

@@ -1,25 +1,40 @@
-// LOCAL STUB - shape assumed from Notion Workers docs (developers.notion.com/workers).
-// NOT the real @notionhq/workers types. Registry was unreachable at build time.
-// VERIFY every field against the real SDK before trusting the typecheck.
+// LOCAL STUB modeled from the official docs (developers.notion.com/workers/guides/syncs),
+// corrected after Copilot's review on PR #1. This is NOT the real @notionhq/workers
+// package - install the real SDK on a networked build to replace it. The shapes here
+// are doc-derived and UNVERIFIED against a real compile/deploy.
 declare module "@notionhq/workers" {
-  export interface SyncRow { [key: string]: string | number | boolean | null; }
-  export interface SyncContext {
-    // Secrets injected at runtime via `ntn` CLI - never hardcoded.
-    secrets: Record<string, string | undefined>;
+  export interface UpsertChange { type: "upsert"; key: string; properties: Record<string, unknown>; icon?: unknown; cover?: unknown; }
+  export interface DeleteChange { type: "delete"; key: string; }
+  export interface SyncResult { changes: Array<UpsertChange | DeleteChange>; hasMore: boolean; nextState?: unknown; }
+  export interface DatabaseConfig {
+    type: "managed";
+    initialTitle: string;
+    primaryKeyProperty: string;
+    schema: { properties: Record<string, unknown> };
   }
   export interface SyncConfig {
-    // Declarative DB schema the sync owns. Keys = property names.
-    schema: Record<string, { type: string; title?: boolean }>;
-    // Stable per-row key so re-runs upsert instead of duplicating.
-    primaryKey: string;
-    // Cron-ish cadence; docs default = every 30 min.
+    database: unknown;
+    mode?: "replace" | "incremental";
     schedule?: string;
-    // Produces the rows to upsert on each run.
-    fetch: (ctx: SyncContext) => Promise<SyncRow[]> | SyncRow[];
+    execute: (state?: any) => Promise<SyncResult> | SyncResult;
   }
   export class Worker {
+    database(key: string, config: DatabaseConfig): unknown;
     sync(name: string, config: SyncConfig): void;
     tool(name: string, config: unknown): void;
     webhook(name: string, config: unknown): void;
+    pacer(name: string, config: { allowedRequests: number; intervalMs: number }): { wait(): Promise<void> };
   }
+}
+declare module "@notionhq/workers/schema" {
+  export function title(): unknown;
+  export function richText(): unknown;
+  export function relation(db: string, opts?: { twoWay?: boolean; relatedPropertyName?: string }): unknown;
+}
+declare module "@notionhq/workers/builder" {
+  export function title(v: string): unknown;
+  export function richText(v: string): unknown;
+  export function relation(key: string): unknown;
+  export function notionIcon(name: string, color?: string): unknown;
+  export function imageCover(url: string, pos?: number): unknown;
 }

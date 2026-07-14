@@ -24,5 +24,9 @@ t("line is signed, dated, hatchlinged", () => {
   assert.ok(line.startsWith(date)); assert.ok(line.endsWith("Littlebird"));
   assert.ok(line.includes("\ud83d\udc23"));
 });
+t("stampDate returns strict YYYY-MM-DD via parts (Copilot PR#1)", () => {
+  const s = stampDate(new Date("2026-01-05T12:00:00Z"));
+  assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(s), `bad format: ${s}`);
+});
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

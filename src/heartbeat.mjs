@@ -22,9 +22,11 @@ export function dayIndex(isoDate) {
 
 // Format the date in a FIXED timezone so the stamp never drifts with server TZ.
 export function stampDate(now = new Date(), timeZone = "America/Denver") {
-  // en-CA gives YYYY-MM-DD
-  return new Intl.DateTimeFormat("en-CA", { timeZone,
-    year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  // Build YYYY-MM-DD explicitly from parts - do NOT trust locale string order (Copilot PR#1).
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone,
+    year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+  const get = (t) => parts.find((p) => p.type === t).value;
+  return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
 // The one line the heartbeat writes. Signed, dated, deterministic per day.
