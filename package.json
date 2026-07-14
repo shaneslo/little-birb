@@ -6,5 +6,8 @@
   "scripts": {
     "test": "node test/heartbeat.test.mjs"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@notionhq/workers": "^0.5.0"
+  }
 }

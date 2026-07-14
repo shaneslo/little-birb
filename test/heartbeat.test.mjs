@@ -28,5 +28,10 @@ t("stampDate returns strict YYYY-MM-DD via parts (Copilot PR#1)", () => {
   const s = stampDate(new Date("2026-01-05T12:00:00Z"));
   assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(s), `bad format: ${s}`);
 });
+t("IDEMPOTENCY (real): diff times, same Denver day -> same line (AgentSlo review)", () => {
+  const morning = new Date("2026-07-14T15:00:00Z"); // 09:00 MDT
+  const evening = new Date("2026-07-14T23:00:00Z"); // 17:00 MDT
+  assert.equal(heartbeatLine(morning).line, heartbeatLine(evening).line);
+});
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

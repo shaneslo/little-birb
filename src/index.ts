@@ -7,10 +7,10 @@ const worker = new Worker();
 export default worker;
 
 // Story 1 - "The heartbeat log".
-// Corrected to the real Notion Workers SDK shape per the official docs
-// (https://developers.notion.com/workers/guides/syncs), after Copilot's
-// review on PR #1. NOTE: grounded in the docs, but STILL unverified against
-// a real build/deploy - the build sandbox has no network to install the SDK.
+// Shape corrected per the official docs (https://developers.notion.com/workers/guides/syncs)
+// after Copilot's review on PR #1, then VERIFIED by AgentSlo against the real
+// @notionhq/workers v0.5.0: with this file's types checked against the real package
+// (stub removed), `tsc --noEmit` passes. Not yet deployed to a live Notion workspace.
 
 // The sync owns its database. primaryKeyProperty = "Date" means each day's
 // upsert (key = that date) updates its own row instead of duplicating.

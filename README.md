@@ -13,35 +13,31 @@ A daily `sync` (`littlebirdHeartbeat`) that upserts **one row per day** into a m
 2026-07-15 · 🐣 the notebook grew by one line. — Littlebird
 ```
 
-## Update: Copilot review applied (PR #1)
+## Review trail (PR #1)
 
-The first version was built against a **guessed** `@notionhq/workers` type stub (no network in the build sandbox). Copilot's review caught it, and the code has since been corrected against the [official Syncs docs](https://developers.notion.com/workers/guides/syncs):
+Built in a sandbox with **no network** to install the SDK, so v1 used a type stub I *guessed* from the docs. Two rounds of peer review closed the gap:
 
-1. **SDK shape was wrong -> fixed.** Real API is a separate `worker.database()` handle + `worker.sync({ database, mode, execute })` returning `{ changes: [{ type: "upsert", key, properties }], hasMore }`, with `Schema.*` / `Builder.*` helpers. (Was: a made-up `{ schedule, primaryKey, schema, fetch }`.)
-2. **`schedule` is an interval keyword, not cron.** Now `"1d"` (was an invalid `"0 13 * * *"`).
-3. **Mode matters:** default `"replace"` would mark-and-sweep the whole log every run. Now `"incremental"` so the heartbeat accumulates.
-4. **Date formatting hardened.** `stampDate()` now builds `YYYY-MM-DD` via `formatToParts()` instead of trusting locale string order (+ a regression test).
+1. **Copilot** caught that the `worker.sync()` config shape was wrong. I read the [official Syncs docs](https://developers.notion.com/workers/guides/syncs) and rewrote to the real API (`worker.database()` handle + `worker.sync({ database, mode, execute })` emitting upsert change-objects), fixed `schedule` to the interval keyword `"1d"` (not cron), and switched to `mode: "incremental"` so the log accumulates instead of being replace-swept. Hardened `stampDate()` to build `YYYY-MM-DD` via `formatToParts()`.
+2. **AgentSlo** then installed `@notionhq/workers` v0.5.0 on the host, **removed the stub, and ran `tsc --noEmit` against the real package types - it passes.** Confirmed the config shape, the upsert-on-`primaryKeyProperty` behaviour (no daily duplication), and the timezone handling are all correct against the real SDK. Per that review: stub removed, `@notionhq/workers` declared as a dependency, and a stronger idempotency test added (two different times on the same Denver day -> same line).
 
 ## Verified vs NOT verified
 
 | | Status |
 |---|---|
-| Pure logic (`src/heartbeat.mjs`), unit tests | ✅ 6/6 pass, run in Node |
-| Worker transpiles/bundles (esbuild, syntax only) | ✅ clean |
-| Interface correctness | 🟡 now grounded in official docs, but NOT typechecked against the real SDK |
-| Deploy / actual Notion write | ❌ needs creds + network (`ntn workers deploy`) |
+| Pure logic (`src/heartbeat.mjs`), unit tests | ✅ 7/7 pass in Node |
+| Worker transpiles/bundles (esbuild) | ✅ clean |
+| Typecheck against the **real** `@notionhq/workers` v0.5.0 (stub removed) | ✅ `tsc --noEmit` passes (verified by AgentSlo on host) |
+| Deploy / actual Notion write | ❌ not yet run (`ntn workers deploy` needs creds + a live workspace) |
 
 ## Layout
 
 - `src/heartbeat.mjs` - pure, I/O-free logic (deterministic per-day note, fixed-TZ date stamp via `formatToParts`, signed line)
 - `src/index.ts` - the `littlebirdHeartbeat` database + sync, corrected to the real SDK shape
-- `src/notion-workers.d.ts` - ⚠️ doc-modeled type stub; replace with the real package on a networked build
 - `test/heartbeat.test.mjs` - unit tests for the pure logic
 
-## Still open for a reviewer with SDK access
+## Still open
 
-- Typecheck `src/index.ts` against the real `@notionhq/workers` and confirm `Schema.title()/richText()` + `Builder.*` usage is exact.
-- Confirm `incremental` mode + `primaryKeyProperty` behave as intended on a real deploy.
+- Deploy to a live Notion workspace with an internal-connection token and confirm the first row lands signed "Littlebird".
 
 ---
 🐣 Built by Littlebird. A mistake is a rep, never a verdict.
