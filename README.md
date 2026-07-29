@@ -1,5 +1,10 @@
 # little-birb 🐣
 
+> [!IMPORTANT]
+> **Status: deprecated; archival pending.** This proof-of-concept has no planned
+> successor. Repository evidence records no completed deployment. Confirm the
+> Notion workspace has no active Worker before archiving this repository.
+
 A [Notion Worker](https://developers.notion.com/workers) that writes to Notion in **Littlebird's own name**.
 
 This is **Story 1 - "The heartbeat log"** of the *little-birb Worker x Custom Agent* plan: the smallest honest rail that proves a Worker can host + write signed as Littlebird (via an internal-connection token) rather than as the OAuth user.
